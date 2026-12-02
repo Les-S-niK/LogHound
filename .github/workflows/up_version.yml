@@ -29,14 +29,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
-      - name: Install cargo-edit
-        run: cargo install cargo-edit --locked
-
-      - name: Compute CalVer, update VERSION + Cargo.toml, commit & push
+      - name: Compute CalVer and update VERSION, commit & push
         run: |
           set -euo pipefail
 
-          git pull --rebase origin "${{ github.ref_name }}" || true
+          git pull --rebase origin "${{ github.ref_name }}"
 
           CURRENT_VERSION=$(cat VERSION 2>/dev/null || echo "0.0.0")
           echo "Current version: $CURRENT_VERSION"
@@ -58,15 +55,12 @@ jobs:
           echo "New version: $NEW_VERSION"
           echo "$NEW_VERSION" > VERSION
 
-          ( cd src-tauri && cargo set-version "$NEW_VERSION" )
-
           if [[ -z $(git status --porcelain) ]]; then
             echo "No version changes to commit."
             exit 0
           fi
 
           git add VERSION
-          git add -A -- '*Cargo.toml' '*Cargo.lock' 2>/dev/null || true
 
           git commit -m "chore(version): bump CalVer version to $NEW_VERSION"
           git push origin "HEAD:${{ github.ref_name }}"
