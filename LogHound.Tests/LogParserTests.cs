@@ -1,6 +1,6 @@
-﻿namespace LogHound.Tests;
-using LogHound.Core;
-using Newtonsoft.Json.Linq;
+﻿using LogHound.Core;
+
+namespace LogHound.Tests;
 
 public class LogParserTests
 {
