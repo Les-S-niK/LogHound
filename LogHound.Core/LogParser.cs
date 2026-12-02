@@ -2,7 +2,7 @@ namespace LogHound.Core;
 
 public static class LogParser
 {
-    public static bool TryParse(string line, out LogEntry entry)
+    public static LogEntry? Parse(string line)
     {
         throw new NotImplementedException();
     }
