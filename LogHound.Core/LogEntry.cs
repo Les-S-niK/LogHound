@@ -1,5 +1,4 @@
-namespace LogHound.Core
-{
+namespace LogHound.Core;
     public class LogEntry
     {
         public string Ip { get; set; }
@@ -8,4 +7,11 @@ namespace LogHound.Core
         public string Path { get; set; }
         public int Status { get; set; }
     }
-}   
+    public LogEntry(string ip, DateTimeOffset time, string method, string path, int status)
+    {
+        Ip = ip;
+        Time = time;
+        Method = method;
+        Path = path;
+        Status = status;
+    }

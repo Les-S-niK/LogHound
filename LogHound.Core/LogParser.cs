@@ -1,7 +1,6 @@
 using System;
 
-namespace LogHound.Core
-{
+namespace LogHound.Core;
     public static class LogParser
     {
         public static bool TryParse(string line, out LogEntry entry)
@@ -9,4 +8,3 @@ namespace LogHound.Core
             throw new NotImplementedException();
         }
     }
-}   
