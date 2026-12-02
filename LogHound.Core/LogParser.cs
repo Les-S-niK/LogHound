@@ -1,4 +1,3 @@
-using System;
 
 namespace LogHound.Core
 {
@@ -9,4 +8,4 @@ namespace LogHound.Core
             throw new NotImplementedException();
         }
     }
-}   
+}
