@@ -16,7 +16,9 @@ public static class LogParser
         {
             var match = LogRegex.Match(line);
             if (!match.Success)
+            {
                 return null;
+            }
 
             var ip = match.Groups[1].Value;
             var time = DateTimeOffset.ParseExact(
