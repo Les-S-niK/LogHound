@@ -17,10 +17,15 @@ public class DetectorSettings
     }
 }
 
-public static class FailedRequestDetector
+public class FailedRequestDetector
 {
-    public static IReadOnlyList<Finding> Detect(IEnumerable<LogEntry> entries,
-                                                DetectorSettings settings)
+    private DetectorSettings settings;
+
+    public FailedRequestDetector(DetectorSettings settings)
+    {
+        this.settings = settings;
+    }
+    public IReadOnlyList<Finding> Detect(IEnumerable<LogEntry> entries)
     {
         throw new NotImplementedException();
     }
