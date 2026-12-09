@@ -17,7 +17,7 @@ public class DetectorSettings
     }
 }
 
-public class FailedRequestDetector
+public static class FailedRequestDetector
 {
     public static IReadOnlyList<Finding> Detect(IEnumerable<LogEntry> entries,
                                                 DetectorSettings settings)
