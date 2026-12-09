@@ -1,5 +1,3 @@
-
-
 namespace LogHound.Core.Detector;
 
 public class DetectorSettings
@@ -22,10 +20,51 @@ public class FailedRequestDetector
 
     public FailedRequestDetector(DetectorSettings settings)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.Threshold < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(settings), "Threshold must be at least 1.");
+        }
+        this.settings = settings;
     }
     public IReadOnlyList<Finding> Detect(IEnumerable<LogEntry> entries)
     {
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(entries);
+        if (settings.Codes is null || settings.Codes.Count == 0)
+        {
+            return [];
+        }
+        var findings = new List<Finding>();
+        var groupedByIp = entries.Where(e => settings.Codes.Contains(e.Status)).GroupBy(e => e.Ip);
+        foreach (var group in groupedByIp)
+        {
+            var sortedEntries = group.OrderBy(e => e.Time).ToList();
+            if (sortedEntries.Count < settings.Threshold)
+            {
+                continue;
+            }
+            int left = 0;
+            Finding? bestWindow = null;
+            for (int right = 0; right < sortedEntries.Count; right++)
+            {
+                while (sortedEntries[right].Time - sortedEntries[left].Time > settings.Window)
+                {
+                    left++;
+                }
+                int currentCount = right - left + 1;
+                if (currentCount >= settings.Threshold)
+                {
+                    if (bestWindow is null || currentCount > bestWindow.Count)
+                    {
+                        bestWindow = new Finding(group.Key, currentCount, sortedEntries[left].Time, sortedEntries[right].Time);
+                    }
+                }
+            }
+            if (bestWindow is not null)
+            {
+                findings.Add(bestWindow);
+            }
+        }
+        return findings;
     }
 }
