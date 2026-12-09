@@ -1,7 +1,6 @@
 
-using LogHound.Core;
 
-namespace Detector;
+namespace LogHound.Core.Detector;
 
 public class DetectorSettings
 {
@@ -23,7 +22,7 @@ public class FailedRequestDetector
 
     public FailedRequestDetector(DetectorSettings settings)
     {
-        this.settings = settings;
+        throw new NotImplementedException();
     }
     public IReadOnlyList<Finding> Detect(IEnumerable<LogEntry> entries)
     {
