@@ -39,38 +39,52 @@ public class FailedRequestDetector
 
         var findings = new List<Finding>();
         var groupedByIp = entries.Where(e => settings.Codes.Contains(e.Status)).GroupBy(e => e.Ip);
+
         foreach (var group in groupedByIp)
         {
-            if (group.Count() < settings.Threshold)
+            Finding? found = DetectFinding(group);
+            if (found is not null)
             {
-                continue;
-            }
-
-            var sortedEntries = group.OrderBy(e => e.Time).ToList();
-            int left = 0;
-            Finding? bestWindow = null;
-
-            for (int right = 0; right < sortedEntries.Count; right++)
-            {
-                while (sortedEntries[right].Time - sortedEntries[left].Time > settings.Window)
-                {
-                    left++;
-                }
-                int currentCount = right - left + 1;
-                if (currentCount >= settings.Threshold)
-                {
-                    if (bestWindow is null || currentCount > bestWindow.Count)
-                    {
-                        bestWindow = new Finding(group.Key, currentCount, sortedEntries[left].Time,
-                                                 sortedEntries[right].Time);
-                    }
-                }
-            }
-            if (bestWindow is not null)
-            {
-                findings.Add(bestWindow);
+                findings.Add(found);
             }
         }
         return findings;
+    }
+
+    private Finding? DetectFinding(IGrouping<string, LogEntry> group)
+    {
+        if (group.Count() < settings.Threshold)
+        {
+            return null;
+        }
+
+        var sortedEntries = group.OrderBy(e => e.Time).ToList();
+        return FindBestWindow(group, sortedEntries);
+    }
+
+    private Finding? FindBestWindow(IGrouping<string, LogEntry> group,
+                                    List<LogEntry> sortedEntries)
+    {
+        int left = 0;
+        Finding? bestWindow = null;
+
+        for (int right = 0; right < sortedEntries.Count; right++)
+        {
+            while (sortedEntries[right].Time - sortedEntries[left].Time > settings.Window)
+            {
+                left++;
+            }
+            int currentCount = right - left + 1;
+            if (currentCount >= settings.Threshold)
+            {
+                if (bestWindow is null || currentCount > bestWindow.Count)
+                {
+                    bestWindow = new Finding(group.Key, currentCount, sortedEntries[left].Time,
+                                             sortedEntries[right].Time);
+                }
+            }
+        }
+
+        return bestWindow;
     }
 }
