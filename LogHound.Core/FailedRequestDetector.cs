@@ -21,9 +21,14 @@ public class FailedRequestDetector
     public FailedRequestDetector(DetectorSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (settings.Codes.Count == 0)
+        {
+            throw new ArgumentNullException(nameof(settings), "Codes must be a non-empty set.");
+        }
         if (settings.Threshold < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(settings), "Threshold must be at least 1.");
+            throw new ArgumentOutOfRangeException(nameof(settings),
+                                                  "Threshold must be at least 1.");
         }
         this.settings = settings;
     }
@@ -56,7 +61,8 @@ public class FailedRequestDetector
                 {
                     if (bestWindow is null || currentCount > bestWindow.Count)
                     {
-                        bestWindow = new Finding(group.Key, currentCount, sortedEntries[left].Time, sortedEntries[right].Time);
+                        bestWindow = new Finding(group.Key, currentCount, sortedEntries[left].Time,
+                                                 sortedEntries[right].Time);
                     }
                 }
             }
