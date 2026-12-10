@@ -21,7 +21,8 @@ public class FailedRequestDetector
     public FailedRequestDetector(DetectorSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (settings.Codes.Count == 0)
+
+        if (settings.Codes.Count == 0 || settings.Codes is null)
         {
             throw new ArgumentNullException(nameof(settings), "Codes must be a non-empty set.");
         }
@@ -35,21 +36,20 @@ public class FailedRequestDetector
     public IReadOnlyList<Finding> Detect(IEnumerable<LogEntry> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
-        if (settings.Codes is null || settings.Codes.Count == 0)
-        {
-            return [];
-        }
+
         var findings = new List<Finding>();
         var groupedByIp = entries.Where(e => settings.Codes.Contains(e.Status)).GroupBy(e => e.Ip);
         foreach (var group in groupedByIp)
         {
-            var sortedEntries = group.OrderBy(e => e.Time).ToList();
-            if (sortedEntries.Count < settings.Threshold)
+            if (group.Count() < settings.Threshold)
             {
                 continue;
             }
+
+            var sortedEntries = group.OrderBy(e => e.Time).ToList();
             int left = 0;
             Finding? bestWindow = null;
+
             for (int right = 0; right < sortedEntries.Count; right++)
             {
                 while (sortedEntries[right].Time - sortedEntries[left].Time > settings.Window)
