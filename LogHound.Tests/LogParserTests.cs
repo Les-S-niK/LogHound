@@ -54,11 +54,11 @@ public class LogParserTests
         var actual = LogParser.Parse(line);
 
         Assert.NotNull(actual);
-        Assert.Equal(expected.Ip,actual!.Ip);
-        Assert.Equal(expected.Time,actual.Time);
-        Assert.Equal(expected.Method,actual.Method);
-        Assert.Equal(expected.Path,actual.Path);
-        Assert.Equal(expected.Status,actual.Status);
+        Assert.Equal(expected.Ip, actual!.Ip);
+        Assert.Equal(expected.Time, actual.Time);
+        Assert.Equal(expected.Method, actual.Method);
+        Assert.Equal(expected.Path, actual.Path);
+        Assert.Equal(expected.Status, actual.Status);
     }
 
     [Theory]
@@ -68,7 +68,7 @@ public class LogParserTests
     [InlineData("Ne chitai eto")]
     [InlineData("192.168.1.5 - - [01/Dec/2026:10:15:32 +0300]")]
     [InlineData("192.168.1.5 - - ")]
-    public void TestParseInvalidArgument (string? arg)
+    public void TestParseInvalidArgument(string? arg)
     {
         Assert.Null(LogParser.Parse(arg));
     }
