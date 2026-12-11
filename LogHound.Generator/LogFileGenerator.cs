@@ -26,8 +26,9 @@ public static class LogFileGenerator
     public static IReadOnlyList<string> Generate(int count, int? seed = null)
     {
         if (count < 17)
+        {
             throw new ArgumentOutOfRangeException(nameof(count));
-
+        }
         Random random = seed.HasValue ? new Random(seed.Value) : new Random();
 
         string[] ips = Enumerable.Range(1, 25).Select(i => $"10.0.0.{i}").ToArray();
@@ -46,49 +47,71 @@ public static class LogFileGenerator
         {
             bool isBurst = i >= burstStart && i < burstStart + 8;
 
-            string ip = isBurst ? burstIp : ips[random.Next(ips.Length)];
-
-            int status;
-
-            if (isBurst)
-            {
-                status = 401;
-            }
-            else if (generated200 < required200)
-            {
-                status = 200;
-                generated200++;
-            }
-            else if (random.Next(100) < 80)
-            {
-                status = 200;
-                generated200++;
-            }
-            else
-            {
-                status = ErrorStatuses[random.Next(ErrorStatuses.Length)];
-            }
-
-            var entry = new LogEntry(
-                ip,
-                startTime.AddSeconds(i),
-                Methods[random.Next(Methods.Length)],
-                Paths[random.Next(Paths.Length)],
-                status
+            LogEntry entry = GenerateEntry(
+                i,
+                isBurst,
+                burstIp,
+                ips,
+                startTime,
+                required200,
+                ref generated200,
+                random
             );
 
-            int bytes = random.Next(128, 8193);
-
-            string line = FormatEntry(entry, bytes);
-            entries.Add(line);
+            entries.Add(FormatEntry(entry, random));
         }
 
         return entries;
     }
 
-    private static string FormatEntry(LogEntry entry, int bytes)
+    private static LogEntry GenerateEntry(
+        int index,
+        bool isBurst,
+        string burstIp,
+        string[] ips,
+        DateTimeOffset startTime,
+        int required200,
+        ref int generated200,
+        Random random
+    )
+    {
+        string ip = isBurst ? burstIp : ips[random.Next(ips.Length)];
+
+        int status;
+
+        if (isBurst)
+        {
+            status = 401;
+        }
+        else if (generated200 < required200)
+        {
+            status = 200;
+            generated200++;
+        }
+        else if (random.Next(100) < 80)
+        {
+            status = 200;
+            generated200++;
+        }
+        else
+        {
+            status = ErrorStatuses[random.Next(ErrorStatuses.Length)];
+        }
+
+        return new LogEntry(
+            ip,
+            startTime.AddSeconds(index),
+            Methods[random.Next(Methods.Length)],
+            Paths[random.Next(Paths.Length)],
+            status
+        );
+    }
+
+    private static string FormatEntry(LogEntry entry, Random random)
     {
         string time = entry.Time.ToString("dd/MMM/yyyy:HH:mm:ss zzz", CultureInfo.InvariantCulture);
+
+        int bytes = random.Next(128, 8193);
 
         return $"{entry.Ip} - - [{time}] "
             + $"\"{entry.Method} {entry.Path} HTTP/1.1\" "
