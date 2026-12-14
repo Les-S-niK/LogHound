@@ -1,6 +1,4 @@
-﻿using System;
-using System.Globalization;
-using System.IO;
+﻿using System.Globalization;
 using System.Text;
 using LogHound.Core;
 using LogHound.Core.Detector;
@@ -148,8 +146,6 @@ if (reportPath is not null)
         when (ex
                 is IOException
                     or UnauthorizedAccessException
-                    or DirectoryNotFoundException
-                    or PathTooLongException
                     or NotSupportedException
         )
     {
@@ -164,7 +160,7 @@ static void PrintUsage()
 {
     Console.WriteLine("Ошибка: неверные аргументы.");
     Console.WriteLine(
-        "Использование: LogHound.Cli <путь_к_файлу> [--codes 401,403] [--threshold 5] [--window 60]"
+        "Использование: LogHound.Cli <путь_к_файлу> [--codes 401,403] [--threshold 5] [--window 60] [--report <путь_к_файлу.csv>]"
     );
 }
 
