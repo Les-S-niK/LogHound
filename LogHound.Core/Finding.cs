@@ -1,4 +1,3 @@
-
 namespace LogHound.Core.Detector;
 
 public class Finding
@@ -14,5 +13,10 @@ public class Finding
         Count = count;
         First = first;
         Last = last;
+    }
+
+    public override string ToString()
+    {
+        return $"IP: {Ip} | Запросов: {Count} | Период: {First:yyyy-MM-dd HH:mm:ss} - {Last:yyyy-MM-dd HH:mm:ss}";
     }
 }
