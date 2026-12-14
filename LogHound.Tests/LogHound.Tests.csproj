@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LogHound.Core\LogHound.Core.csproj" />
+    <ProjectReference Include="..\LogHound.Generator\LogHound.Generator.csproj" />
   </ItemGroup>
 
 </Project>
