@@ -1,4 +1,6 @@
-﻿using LogHound.Core;
+﻿using System.Globalization;
+using System.Text;
+using LogHound.Core;
 using LogHound.Core.Detector;
 
 if (args.Length == 0)
@@ -11,11 +13,25 @@ string filePath = args[0];
 HashSet<int> codes = new() { 401 };
 int threshold = 5;
 int windowSeconds = 60;
+string? reportPath = null;
 
 for (int i = 1; i < args.Length; i++)
 {
     switch (args[i])
     {
+        case "--report":
+            if (i + 1 >= args.Length)
+            {
+                Console.WriteLine("Ошибка: не указано значение для --report");
+                return 1;
+            }
+            reportPath = args[++i];
+            if (string.IsNullOrWhiteSpace(reportPath))
+            {
+                Console.WriteLine("Ошибка: путь для --report не может быть пустым.");
+                return 1;
+            }
+            break;
         case "--codes":
             if (i + 1 >= args.Length)
             {
@@ -103,12 +119,49 @@ else
     }
 }
 
+if (reportPath is not null)
+{
+    try
+    {
+        using var writer = new StreamWriter(
+            reportPath,
+            append: false,
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: true)
+        );
+        writer.WriteLine("ip,count,first,last");
+        foreach (var f in findings)
+        {
+            writer.WriteLine(
+                string.Join(
+                    ',',
+                    Csv(f.Ip),
+                    f.Count.ToString(CultureInfo.InvariantCulture),
+                    Csv(f.First.ToString("O", CultureInfo.InvariantCulture)),
+                    Csv(f.Last.ToString("O", CultureInfo.InvariantCulture))
+                )
+            );
+        }
+    }
+    catch (Exception ex)
+        when (ex
+                is IOException
+                    or UnauthorizedAccessException
+                    or NotSupportedException
+        )
+    {
+        Console.WriteLine($"Ошибка: не удалось записать отчёт в `{reportPath}`: {ex.Message}");
+        return 1;
+    }
+}
+
 return 0;
 
 static void PrintUsage()
 {
     Console.WriteLine("Ошибка: неверные аргументы.");
-    Console.WriteLine("Использование: LogHound.Cli <путь_к_файлу> [--codes 401,403] [--threshold 5] [--window 60]");
+    Console.WriteLine(
+        "Использование: LogHound.Cli <путь_к_файлу> [--codes 401,403] [--threshold 5] [--window 60] [--report <путь_к_файлу.csv>]"
+    );
 }
 
 static void PrintFileNotFound(string filePath)
@@ -164,3 +217,8 @@ static bool TryParseFile(string filePath, out List<LogEntry> entries)
 
     return true;
 }
+
+static string Csv(string value) =>
+    value.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0
+        ? "\"" + value.Replace("\"", "\"\"") + "\""
+        : value;
