@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using LogHound.Core;
 using LogHound.Core.Detectors;
 
@@ -15,6 +16,7 @@ int threshold = 5;
 int windowSeconds = 60;
 string? reportPath = null;
 string mode = "failed";
+string format = "text";
 
 for (int i = 1; i < args.Length; i++)
 {
@@ -98,6 +100,20 @@ for (int i = 1; i < args.Length; i++)
             }
             break;
 
+        case "--format":
+            if (i + 1 >= args.Length)
+            {
+                Console.WriteLine("Ошибка: не указано значение для --format.");
+                return 1;
+            }
+            format = args[++i].Trim().ToLowerInvariant();
+            if (format != "text" && format != "json")
+            {
+                Console.WriteLine($"Ошибка: неизвестный формат '{format}'. Допустимые значения: text, json.");
+                return 1;
+            }
+            break;
+
         default:
             Console.WriteLine($"Ошибка: неизвестный параметр '{args[i]}'.");
             PrintUsage();
@@ -111,17 +127,15 @@ if (!File.Exists(filePath))
     return 1;
 }
 
-if (!TryParseFile(filePath, out List<LogEntry> entries))
+bool isJson = format == "json";
+
+if (!TryParseFile(filePath, printStats: !isJson, out List<LogEntry> entries))
 {
     return 1;
 }
 
 var settings = new DetectorSettings(codes, threshold, TimeSpan.FromSeconds(windowSeconds));
-IDetector detector = mode switch
-{
-    "scan" => new ScanDetector(settings),
-    _ => new FailedRequestDetector(settings),
-};
+IDetector detector = CreateDetector(mode, settings);
 
 IReadOnlyList<Finding> findings;
 try
@@ -134,18 +148,30 @@ catch (ArgumentOutOfRangeException ex)
     return 1;
 }
 
-Console.WriteLine();
-Console.WriteLine($"Подозрительная активность (найдено: {findings.Count}):");
-
-if (findings.Count == 0)
+if (isJson)
 {
-    Console.WriteLine("Подозрительной активности не найдено");
+    var jsonOptions = new JsonSerializerOptions
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = false
+    };
+    Console.WriteLine(JsonSerializer.Serialize(findings, jsonOptions));
 }
 else
 {
-    foreach (var finding in findings)
+    Console.WriteLine();
+    Console.WriteLine($"Подозрительная активность (найдено: {findings.Count}):");
+
+    if (findings.Count == 0)
     {
-        Console.WriteLine(finding);
+        Console.WriteLine("Подозрительной активности не найдено");
+    }
+    else
+    {
+        foreach (var finding in findings)
+        {
+            Console.WriteLine(finding);
+        }
     }
 }
 
@@ -182,11 +208,18 @@ if (reportPath is not null)
 
 return 0;
 
+static IDetector CreateDetector(string mode, DetectorSettings settings) =>
+    mode switch
+    {
+        "scan" => new ScanDetector(settings),
+        _ => new FailedRequestDetector(settings),
+    };
+
 static void PrintUsage()
 {
     Console.WriteLine("Ошибка: неверные аргументы.");
     Console.WriteLine(
-        "Использование: LogHound.Cli <путь_к_файлу> [--mode failed|scan] [--codes 401,403] [--threshold 5] [--window 60] [--report <путь_к_файлу.csv>]"
+        "Использование: LogHound.Cli <путь_к_файлу> [--mode failed|scan] [--codes 401,403] [--threshold 5] [--window 60] [--format text|json] [--report <путь_к_файлу.csv>]"
     );
 }
 
@@ -195,7 +228,7 @@ static void PrintFileNotFound(string filePath)
     Console.WriteLine($"Ошибка: файл не найден: {filePath}");
 }
 
-static bool TryParseFile(string filePath, out List<LogEntry> entries)
+static bool TryParseFile(string filePath, bool printStats, out List<LogEntry> entries)
 {
     entries = new List<LogEntry>();
     int totalLines = 0;
@@ -237,9 +270,12 @@ static bool TryParseFile(string filePath, out List<LogEntry> entries)
         return false;
     }
 
-    Console.WriteLine($"Всего строк: {totalLines}");
-    Console.WriteLine($"Распознано: {parsedLines}");
-    Console.WriteLine($"Не распознано: {unparsedLines}");
+    if (printStats)
+    {
+        Console.WriteLine($"Всего строк: {totalLines}");
+        Console.WriteLine($"Распознано: {parsedLines}");
+        Console.WriteLine($"Не распознано: {unparsedLines}");
+    }
 
     return true;
 }
