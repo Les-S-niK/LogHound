@@ -1,14 +1,13 @@
 using LogHound.Core;
-using LogHound.Core.Detector;
+using LogHound.Core.Detectors;
 namespace LogHound.Tests;
 
 public class DetectorTests
 {
     private static readonly DateTimeOffset T0 = new(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    private static LogEntry Entry(string ip, int statusCode,
-                                  double seconds) => new(ip, T0.AddSeconds(seconds), "GET",
-                                                         "/api/test", statusCode);
+    private static LogEntry Entry(string ip, int statusCode, double seconds) =>
+        new(ip, T0.AddSeconds(seconds), "GET", "/api/test", statusCode);
 
     private static DetectorSettings Settings(int[] codes, int threshold, int windowSeconds) =>
         new(new HashSet<int>(codes), threshold, TimeSpan.FromSeconds(windowSeconds));
@@ -32,7 +31,7 @@ public class DetectorTests
     [Fact]
     public void Detect_ExactlyThresholdInWindow_ReturnsFinding()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 0),
@@ -49,7 +48,7 @@ public class DetectorTests
     [Fact]
     public void Detect_OneLessThanThreshold_ReturnsNoFinding()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 0),
@@ -63,7 +62,7 @@ public class DetectorTests
     [Fact]
     public void Detect_ConsecutiveButWiderThanWindow_ReturnsNoFinding()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 20));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 20));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 0),
@@ -79,7 +78,7 @@ public class DetectorTests
     [Fact]
     public void Two_IP_Addresses_The_Attack_Is_Coming_From_Only_One_Of_Them()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 0),  Entry("1.1.1.1", 401, 15), Entry("1.1.1.1", 401, 20),
@@ -95,7 +94,7 @@ public class DetectorTests
     [Fact]
     public void Entries_NOT_In_Order()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 20), Entry("1.1.1.1", 401, 0),  Entry("1.1.1.1", 401, 15),
@@ -110,7 +109,7 @@ public class DetectorTests
     [Fact]
     public void Detect_MultipleCodes_CombinedCountProducesFinding()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401, 403 }, 3, 60));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401, 403 }, 3, 60));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 0),
@@ -126,7 +125,7 @@ public class DetectorTests
     [Fact]
     public void Detect_SingleCode_IgnoresOtherCodes()
     {
-        var detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
+        IDetector detector = new FailedRequestDetector(Settings(new[] { 401 }, 3, 60));
 
         var entries = new[] {
             Entry("1.1.1.1", 401, 0),

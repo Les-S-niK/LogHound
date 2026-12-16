@@ -1,7 +1,7 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Text;
 using LogHound.Core;
-using LogHound.Core.Detector;
+using LogHound.Core.Detectors;
 
 if (args.Length == 0)
 {
@@ -14,6 +14,7 @@ HashSet<int> codes = new() { 401 };
 int threshold = 5;
 int windowSeconds = 60;
 string? reportPath = null;
+string mode = "failed";
 
 for (int i = 1; i < args.Length; i++)
 {
@@ -22,7 +23,7 @@ for (int i = 1; i < args.Length; i++)
         case "--report":
             if (i + 1 >= args.Length)
             {
-                Console.WriteLine("Ошибка: не указано значение для --report");
+                Console.WriteLine("Ошибка: не указано значение для --report.");
                 return 1;
             }
             reportPath = args[++i];
@@ -32,6 +33,7 @@ for (int i = 1; i < args.Length; i++)
                 return 1;
             }
             break;
+
         case "--codes":
             if (i + 1 >= args.Length)
             {
@@ -64,7 +66,7 @@ for (int i = 1; i < args.Length; i++)
             }
             if (threshold < 1)
             {
-                Console.WriteLine("Ошибка: параметр --threshold должен быть не меньше 1.");
+                Console.WriteLine("Ошибка: параметр --threshold должен быть не менее 1.");
                 return 1;
             }
             break;
@@ -77,7 +79,21 @@ for (int i = 1; i < args.Length; i++)
             }
             if (windowSeconds < 1)
             {
-                Console.WriteLine("Ошибка: параметр --window должен быть не меньше 1.");
+                Console.WriteLine("Ошибка: параметр --window должен быть не менее 1.");
+                return 1;
+            }
+            break;
+
+        case "--mode":
+            if (i + 1 >= args.Length)
+            {
+                Console.WriteLine("Ошибка: не указано значение для --mode.");
+                return 1;
+            }
+            mode = args[++i].Trim().ToLowerInvariant();
+            if (mode != "failed" && mode != "scan")
+            {
+                Console.WriteLine("Ошибка: параметр --mode должен быть failed или scan.");
                 return 1;
             }
             break;
@@ -101,15 +117,29 @@ if (!TryParseFile(filePath, out List<LogEntry> entries))
 }
 
 var settings = new DetectorSettings(codes, threshold, TimeSpan.FromSeconds(windowSeconds));
-var detector = new FailedRequestDetector(settings);
-var findings = detector.Detect(entries);
+IDetector detector = mode switch
+{
+    "scan" => new ScanDetector(settings),
+    _ => new FailedRequestDetector(settings),
+};
+
+IReadOnlyList<Finding> findings;
+try
+{
+    findings = detector.Detect(entries);
+}
+catch (ArgumentOutOfRangeException ex)
+{
+    Console.WriteLine($"Ошибка: {ex.Message}");
+    return 1;
+}
 
 Console.WriteLine();
-Console.WriteLine($"Подозрительный трафик (найдено: {findings.Count}):");
+Console.WriteLine($"Подозрительная активность (найдено: {findings.Count}):");
 
 if (findings.Count == 0)
 {
-    Console.WriteLine("Подозрительных запросов не обнаружено.");
+    Console.WriteLine("Подозрительной активности не найдено");
 }
 else
 {
@@ -143,11 +173,7 @@ if (reportPath is not null)
         }
     }
     catch (Exception ex)
-        when (ex
-                is IOException
-                    or UnauthorizedAccessException
-                    or NotSupportedException
-        )
+        when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
     {
         Console.WriteLine($"Ошибка: не удалось записать отчёт в `{reportPath}`: {ex.Message}");
         return 1;
@@ -160,7 +186,7 @@ static void PrintUsage()
 {
     Console.WriteLine("Ошибка: неверные аргументы.");
     Console.WriteLine(
-        "Использование: LogHound.Cli <путь_к_файлу> [--codes 401,403] [--threshold 5] [--window 60] [--report <путь_к_файлу.csv>]"
+        "Использование: LogHound.Cli <путь_к_файлу> [--mode failed|scan] [--codes 401,403] [--threshold 5] [--window 60] [--report <путь_к_файлу.csv>]"
     );
 }
 
@@ -207,13 +233,13 @@ static bool TryParseFile(string filePath, out List<LogEntry> entries)
     }
     catch
     {
-        Console.WriteLine("Ошибка в процессе парсинга.");
+        Console.WriteLine("Ошибка при чтении парсинге.");
         return false;
     }
 
     Console.WriteLine($"Всего строк: {totalLines}");
-    Console.WriteLine($"Разобрано: {parsedLines}");
-    Console.WriteLine($"Не разобрано: {unparsedLines}");
+    Console.WriteLine($"Распознано: {parsedLines}");
+    Console.WriteLine($"Не распознано: {unparsedLines}");
 
     return true;
 }
