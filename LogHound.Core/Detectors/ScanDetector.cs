@@ -7,8 +7,16 @@ public class ScanDetector : IDetector
     public ScanDetector(DetectorSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+
+        if (settings.Codes is null || settings.Codes.Count == 0)
+        {
+            throw new ArgumentNullException(nameof(settings), "Codes must be a non-empty set.");
+        }
+
         if (settings.Threshold < 1)
+        {
             throw new ArgumentOutOfRangeException(nameof(settings), "Threshold must be at least 1.");
+        }
 
         _settings = settings;
     }
@@ -50,7 +58,7 @@ public class ScanDetector : IDetector
             }
 
             if (best is not null)
-                findings.Add(best); // не более одного Finding на IP
+                findings.Add(best);
         }
 
         return findings;
