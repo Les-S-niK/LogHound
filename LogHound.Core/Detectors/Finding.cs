@@ -1,4 +1,4 @@
-namespace LogHound.Core.Detector;
+namespace LogHound.Core.Detectors;
 
 public class Finding
 {
